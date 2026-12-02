@@ -29,6 +29,7 @@ classes/
 *.jar
 *.war
 *.local
+frontend/tests/.build/
 
 # ===== 包管理器 / 构建缓存 =====
 .npm/

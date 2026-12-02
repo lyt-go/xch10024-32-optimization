@@ -67,9 +67,21 @@ npm run build
   `frontend/src/api/local-service.ts`。
 - 字段、状态、动作与流转目标集中在 `frontend/src/data/modules.ts`；示例数据在
   `frontend/src/data/seed.ts`。
-- 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
-  `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
-- 想回到初始数据：清掉浏览器里 `field-notebook:entries` 这一项，或调用 `resetModule(模块)`。
+- 状态动作分三层，职责互不越界：
+  1. **领域判定** `frontend/src/domain/`：纯函数，决定动作是否允许、目标状态与异常标记，不做任何 I/O；
+     模块专属规则（如步行路线起点须为已确认点位）写在对应模块的 `decideCreate` 里。
+  2. **真实提交** `frontend/src/data/local-store.ts`：唯一会改动正式记录的地方，
+     存储拒绝时抛异常且不更新缓存，页面立即查询/下载看到的仍是拒写前的正式状态。
+  3. **回执发布** `frontend/src/api/action-center.ts`：每笔状态动作先把原请求以「办理中」
+     写入独立的待办台账（localStorage 键 `field-notebook:action-requests`，与业务记录分键），
+     再真实提交并把受理/拒写回执写回同一笔请求。
+- 待办入口在侧边栏「状态动作待办」（`/inbox`）：可查原输入快照、每次提交的本地结果与实际回执；
+  「存储拒绝」的请求恢复可写后可按当前点位状态重试，「办理中」的请求可由任意窗口撤销。
+  已受理的确认只返回原受理回执，撤销不会取消正式确认；撤销先办成时迟到的提交结果自动回滚、不再生效。
+- 想回到初始数据：清掉浏览器里 `field-notebook:entries` 与
+  `field-notebook:action-requests` 两项，或调用 `resetModule(模块)`。
+- 本机拒写可靠性测试：`cd frontend && npm test`（用内存 localStorage 垫片复现写入故障、
+  窗口关闭与跨窗口撤销时序）。
 
 ## 工作台使用
 
